@@ -1,4 +1,6 @@
 /** Rehber yazıları: Google'da "nasıl yapılır" aramalarından ziyaretçi getirmek için. */
+import { ARTWORKS, ARTWORK_FREE_FROM_QTY, BACKINGS, QTY_DISCOUNTS, SHIPPING, SIZE_TIERS, quoteCustom } from "@/lib/pricing";
+
 export type Block = { h?: string; p?: string; list?: string[] };
 export type Guide = { slug: string; title: string; description: string; date: string; blocks: Block[] };
 
@@ -76,5 +78,71 @@ export const GUIDES: Guide[] = [
     ],
   },
 ];
+
+const n = (x: number) => x.toLocaleString("tr-TR", { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const unit = (cm: number, qty: number) => n(quoteCustom({ cm, colors: 4, qty, backing: "dikis", artwork: "hazir" }).unit);
+
+/** Fiyat rehberi: rakamlar pricing.ts'ten üretilir, fiyat değişince yazı da güncellenir. */
+const PRICE_GUIDE: Guide = {
+  slug: "nakis-arma-fiyatlari",
+  title: "Nakış arma fiyatları 2026: adet, boyut ve renge göre",
+  description: "Özel nakış arma ve yama fiyatları neye göre belirlenir? Boyut, renk sayısı, adet indirimi ve dijitalleştirme ücretiyle güncel fiyat tablosu.",
+  date: "2026-12-03",
+  blocks: [
+    { p: "Nakış arma fiyatı dört şeye bağlıdır: boyut, renk sayısı, adet ve arka yüzey. Bunlara sipariş başına bir kez ödenen dijitalleştirme (tasarımı nakış makinesine aktarma) ücreti eklenir. Aşağıdaki rakamlar Armahane'nin güncel fiyatlarıdır." },
+    { h: "Boyuta göre başlangıç fiyatları (1 adet, 4 renge kadar)", list: SIZE_TIERS.map((t, i) => `${i ? SIZE_TIERS[i - 1].maxCm + 1 : 3}–${t.maxCm} cm: ${n(t.price)} ₺`) },
+    { h: "Adet arttıkça birim fiyat düşer", list: [...QTY_DISCOUNTS].reverse().map((d) => `${d.minQty}+ adet: %${Math.round(d.rate * 100)} indirim`) },
+    { h: "Örnek: 7 cm, 4 renk, dikilecek arma", list: [1, 10, 50, 100, 250].map((q) => `${q} adet: birim ${unit(7, q)} ₺`) },
+    { h: "Dijitalleştirme ücreti (sipariş başına bir kez)", list: [...ARTWORKS.map((a) => `${a.label}: ${n(a.fee)} ₺`), `${ARTWORK_FREE_FROM_QTY} adet ve üzeri siparişlerde ücretsiz; tekrar siparişte alınmaz.`] },
+    { h: "Arka yüzey farkı (adet başı)", list: BACKINGS.map((b) => `${b.label}: ${b.perUnit ? `+${n(b.perUnit)} ₺` : "ek ücret yok"}`) },
+    { h: "Fiyatı düşürmenin 4 yolu", list: [
+      "Renk sayısını 4 ile sınırla; 5. renkten itibaren adet başı ücret eklenir.",
+      "Adet eşiğine yakınsan (ör. 45 adet) bir sonraki basamağa çık; birim fiyat düşer.",
+      "Logonun vektör dosyasını gönder; düzenleme gerektiren logolarda dijitalleştirme ücreti artar.",
+      `Siparişi ${n(SHIPPING.freeFrom)} ₺ üzerine tamamla; kargo ücretsiz olur. Havale ile ödersen ayrıca %3 indirim.`,
+    ] },
+    { p: "Kendi seçimlerinle kesin fiyatı Arma Tasarla sayfasında anında görebilirsin." },
+  ],
+};
+
+const MORE: Guide[] = [
+  PRICE_GUIDE,
+  {
+    slug: "yama-nasil-dikilir",
+    title: "Arma (yama) nasıl dikilir? Elde ve makinede adım adım",
+    description: "Dikilecek nakış armayı ceket, çanta ve şapkaya elde veya dikiş makinesinde düzgünce dikmenin yolu; iplik ve iğne seçimi.",
+    date: "2026-12-03",
+    blocks: [
+      { p: "Dikilecek arma en dayanıklı yöntemdir: yıkamada kalkmaz, deri ve naylon gibi ütü tutmayan kumaşlarda da kullanılır." },
+      { h: "Gerekenler", list: ["Armanın kenar rengine uygun polyester iplik (ya da şeffaf misina iplik)", "İnce, keskin iğne; deri için deri iğnesi", "Toplu iğne veya kumaş yapıştırıcı (sabitlemek için)"] },
+      { h: "Elde dikiş", list: [
+        "Armayı yerleştir, 3–4 toplu iğneyle sabitle.",
+        "İpliği ikiye katlayıp düğümle; iğneyi kumaşın arkasından, armanın kalın kenarının hemen içinden çıkar.",
+        "Kenarın dışına doğru küçük, 3–4 mm aralıklı çapraz (kenar) dikişleriyle tüm çevreyi dolaş.",
+        "Bitişte arkada 2–3 kez düğüm at.",
+      ] },
+      { h: "Makinede dikiş", list: [
+        "Düz dikiş ayağı, orta uzunlukta (2,5–3 mm) düz dikiş seç.",
+        "Kalın overlok kenarın hemen iç çizgisinden, yavaş hızla dön; köşelerde iğne aşağıdayken ayağı kaldırıp kumaşı çevir.",
+        "Şapka ve dar kol gibi yerlerde makine yerine elde dikiş daha kolaydır.",
+      ] },
+      { h: "İpucu", p: "Ütüyle yapışan armayı da önce ütüleyip sonra kenarından dikebilirsin; en uzun ömürlü yöntem budur." },
+    ],
+  },
+  {
+    slug: "cirt-cirtli-arma-nedir",
+    title: "Cırt cırtlı arma nedir, nerelerde kullanılır?",
+    description: "Velcro (cırt cırt) arka yüzeyli nakış armanın avantajları, yelek ve çantaya uygulanması, erkek-dişi bant farkı.",
+    date: "2026-12-03",
+    blocks: [
+      { p: "Cırt cırtlı armanın arkasında kancalı (sert) bant bulunur. Kıyafette ya da çantada ise tüylü (yumuşak) bant olur. İkisi birleşince arma sağlam tutar ama istenince saniyeler içinde sökülür." },
+      { h: "Nerede kullanılır?", list: ["İş güvenliği yelekleri ve üniformalar (isim ve görev etiketi)", "Taktik ve outdoor çantalar, sırt çantaları", "Motor ve outdoor montları", "Kulüp ve takım çantaları (sezona göre değişen armalar)"] },
+      { h: "Avantajları", list: ["Kıyafeti yıkarken armayı çıkarabilirsin; arma daha uzun yaşar.", "Bir armayı birden fazla kıyafette kullanırsın.", "Görev, isim veya ekip değişince sadece arma değişir."] },
+      { h: "Karşı bant nasıl eklenir?", p: "Kıyafette tüylü bant yoksa, armanın boyutunda tüylü bandı kıyafete dikmen gerekir; ütüyle yapışan tüylü bantlar uzun ömürlü değildir. Karşı bant da istersen sipariş notuna yaz; fiyatını birlikte bildirelim." },
+    ],
+  },
+];
+
+GUIDES.push(...MORE);
 
 export const getGuide = (slug: string) => GUIDES.find((g) => g.slug === slug) ?? null;
