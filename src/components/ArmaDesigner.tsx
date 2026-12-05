@@ -106,13 +106,13 @@ export default function ArmaDesigner({ initialArt, initialCm, uploadEnabled }: P
       <div className="designer-form">
         <section className="card">
           <h2 className="eyebrow">1 · Tasarım</h2>
-          <div className="field">
+          <label className="field">
             <span className="label">Logo / görsel (isteğe bağlı)</span>
             <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
             <span className="hint">
               {uploadEnabled ? "PNG, JPG, SVG veya PDF · en fazla 4 MB. Vektör dosya en iyi sonucu verir." : "Dosyanızı sipariş sonrası WhatsApp veya e-posta ile alacağız; önizleme için yine de seçebilirsiniz."}
             </span>
-          </div>
+          </label>
           <div className="grid g2" style={{ gap: 12 }}>
             <label className="field"><span className="label">Üst yazı</span>
               <input type="text" maxLength={22} value={art.text ?? ""} onChange={(e) => setA("text", e.target.value)} placeholder="Örn. ZİRVE KULÜBÜ" /></label>

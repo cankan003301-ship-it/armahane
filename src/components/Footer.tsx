@@ -17,7 +17,7 @@ export default function Footer() {
           <p style={{ marginTop: 12 }}>{SITE.tagline}. Tek adetten binlerce adede, makine nakışıyla {SITE.city}&apos;de üretilir.</p>
         </div>
         <div>
-          <h4>Alışveriş</h4>
+          <h2 className="fh">Alışveriş</h2>
           <ul>
             <li><Link href="/arma-tasarla">Arma Tasarla</Link></li>
             <li><Link href="/urunler">Hazır Armalar</Link></li>
@@ -25,7 +25,7 @@ export default function Footer() {
               <li key={c.slug}><Link href={`/koleksiyon/${c.slug}`}>{c.name}</Link></li>
             ))}
           </ul>
-          <h4 style={{ marginTop: 18 }}>Kullanım alanları</h4>
+          <h2 className="fh" style={{ marginTop: 18 }}>Kullanım alanları</h2>
           <ul>
             {LANDINGS.map((l) => (
               <li key={l.slug}><Link href={`/${l.slug}`}>{l.h1}</Link></li>
@@ -33,7 +33,7 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h4>Yardım</h4>
+          <h2 className="fh">Yardım</h2>
           <ul>
             <li><Link href="/siparis-takip">Sipariş Takip</Link></li>
             <li><Link href="/sss">Sık Sorulan Sorular</Link></li>
@@ -43,7 +43,7 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h4>Bize Ulaşın</h4>
+          <h2 className="fh">Bize Ulaşın</h2>
           <ul>
             {wa && <li><a href={wa} rel="noopener" target="_blank">WhatsApp</a></li>}
             {SITE.email && <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>}
