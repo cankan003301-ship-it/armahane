@@ -11,7 +11,11 @@ export default function Page() {
     <section className="section" style={{ paddingTop: 32 }}>
       <div className="wrap">
         <h1>Ödeme</h1>
-        <Checkout cardEnabled={paytrConfigured()} ready={dbConfigured() && Boolean(process.env.ADMIN_SECRET)} />
+        <Checkout
+          cardEnabled={paytrConfigured()}
+          ready={dbConfigured() && Boolean(process.env.ADMIN_SECRET)}
+          requestOnly={dbConfigured() && !process.env.ADMIN_SECRET}
+        />
       </div>
     </section>
   );

@@ -7,10 +7,12 @@ export default function Summary({ totals, coupon, showHavaleHint }: { totals: Ca
   const [code, setCode] = useState(coupon);
   return (
     <div className="card">
-      <form className="row" style={{ gap: 8, flexWrap: "nowrap", marginBottom: 14 }} onSubmit={(e) => { e.preventDefault(); cart.setCoupon(code); }}>
-        <input type="text" placeholder="Kupon kodu" value={code} onChange={(e) => setCode(e.target.value)} aria-label="Kupon kodu" />
-        <button className="btn sm" type="submit">Uygula</button>
-      </form>
+      {/* Ödeme formunun içinde de kullanıldığı için <form> değil: iç içe form, "Uygula"nın siparişi göndermesine yol açar. */}
+      <div className="row" style={{ gap: 8, flexWrap: "nowrap", marginBottom: 14 }}>
+        <input type="text" placeholder="Kupon kodu" value={code} onChange={(e) => setCode(e.target.value)} aria-label="Kupon kodu"
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); cart.setCoupon(code); } }} />
+        <button className="btn sm" type="button" onClick={() => cart.setCoupon(code)}>Uygula</button>
+      </div>
       {totals.couponError && <p className="err" role="alert">{totals.couponError}</p>}
       {totals.coupon && <p className="small" style={{ color: "var(--ok)" }}>✓ {totals.coupon.code}: {totals.coupon.label}</p>}
       <div className="sum">

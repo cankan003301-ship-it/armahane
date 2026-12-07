@@ -18,7 +18,11 @@ const FIELDS: { k: Field; label: string; type?: string; auto?: string; full?: bo
   { k: "invoice", label: "Kurumsal fatura (unvan, vergi dairesi ve no)", full: true, optional: true },
 ];
 
-export default function Checkout({ cardEnabled, ready }: { cardEnabled: boolean; ready: boolean }) {
+/**
+ * requestOnly: Ödeme altyapısı henüz kurulmadıysa (ADMIN_SECRET yok) sipariş yerine "sipariş talebi" alınır;
+ * talep yönetim panelindeki Teklifler listesine düşer, müşteri kaybedilmez.
+ */
+export default function Checkout({ cardEnabled, ready, requestOnly = false }: { cardEnabled: boolean; ready: boolean; requestOnly?: boolean }) {
   const router = useRouter();
   const { items, coupon } = useCart();
   const [payment, setPayment] = useState<PaymentId>(cardEnabled ? "kart" : "havale");
@@ -27,7 +31,18 @@ export default function Checkout({ cardEnabled, ready }: { cardEnabled: boolean;
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
   const lines = useMemo(() => priceItems(items), [items]);
+
+  if (sent) {
+    return (
+      <div className="card center" style={{ padding: 40 }}>
+        <h2>Talebin alındı, teşekkürler!</h2>
+        <p className="lead" style={{ marginInline: "auto" }}>Siparişini ve ödeme bilgilerini onaylamak için en geç 1 iş günü içinde telefon veya e-postayla dönüyoruz.</p>
+        <Link className="btn ghost" href="/">Ana sayfa</Link>
+      </div>
+    );
+  }
   const totals = cartTotals(lines, coupon, payment);
 
   if (!items.length) {
@@ -39,6 +54,23 @@ export default function Checkout({ cardEnabled, ready }: { cardEnabled: boolean;
     setError("");
     if (!accepted) return setError("Ön bilgilendirme formu ve mesafeli satış sözleşmesini onaylayın.");
     setBusy(true);
+    if (requestOnly) {
+      try {
+        const res = await fetch("/api/talep", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items, coupon, payment, customer: c, note, accepted }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Talep gönderilemedi.");
+        cart.clear();
+        setSent(true);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Bir hata oluştu.");
+      }
+      setBusy(false);
+      return;
+    }
     try {
       const res = await fetch("/api/siparis", {
         method: "POST",
@@ -103,9 +135,10 @@ export default function Checkout({ cardEnabled, ready }: { cardEnabled: boolean;
           </span>
         </label>
         {error && <div className="alert err" role="alert">{error}</div>}
-        {!ready && <div className="alert warn">Sipariş sistemi kurulum aşamasında. Siparişiniz için WhatsApp&apos;tan yazabilirsiniz.</div>}
-        <button className="btn brand block" type="submit" disabled={busy || !ready}>
-          {busy ? "Sipariş oluşturuluyor…" : payment === "kart" ? "Siparişi onayla ve öde" : "Siparişi onayla"}
+        {requestOnly && <div className="alert warn">Online ödeme yakında açılıyor. Şimdilik sipariş talebini gönder; ödeme bilgileriyle birlikte biz sana dönelim.</div>}
+        {!ready && !requestOnly && <div className="alert warn">Sipariş sistemi kurulum aşamasında. Siparişiniz için WhatsApp&apos;tan yazabilirsiniz.</div>}
+        <button className="btn brand block" type="submit" disabled={busy || (!ready && !requestOnly)}>
+          {busy ? "Gönderiliyor…" : requestOnly ? "Sipariş talebini gönder" : payment === "kart" ? "Siparişi onayla ve öde" : "Siparişi onayla"}
         </button>
         <p className="small muted">Kişisel verileriniz yalnızca siparişiniz için işlenir. <Link className="link" href="/yasal/kvkk">KVKK aydınlatma metni</Link></p>
       </div>
