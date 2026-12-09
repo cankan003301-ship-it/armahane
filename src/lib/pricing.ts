@@ -71,7 +71,14 @@ export const PRODUCTION_DAYS = { normal: "5–7 iş günü", express: "3 iş gü
 export const SHIPPING = { flat: 120, freeFrom: 1000, carrier: "Yurtiçi / Aras Kargo" };
 export const HAVALE_DISCOUNT_RATE = 0.03;
 
-export type Coupon = { code: string; label: string; type: "percent" | "fixed"; value: number; minSubtotal: number };
+/**
+ * Kupon. `from` / `until` (YYYY-AA-GG, İstanbul saatiyle, iki gün de dahil) verilirse kampanya
+ * bu tarihlerde kendiliğinden açılıp kapanır. Önerilen kampanyalar: pazarlama/kampanyalar.md
+ */
+export type Coupon = {
+  code: string; label: string; type: "percent" | "fixed"; value: number; minSubtotal: number;
+  from?: string; until?: string;
+};
 export const COUPONS: Coupon[] = [
   { code: "HOSGELDIN10", label: "İlk siparişe %10", type: "percent", value: 0.1, minSubtotal: 300 },
   { code: "ARMA100", label: "1.500 TL üzeri 100 TL", type: "fixed", value: 100, minSubtotal: 1500 },
@@ -170,11 +177,29 @@ export function findCoupon(code: string | undefined | null): Coupon | null {
   return COUPONS.find((x) => x.code === c) ?? null;
 }
 
-export function cartTotals(lines: PricedLine[], couponCode: string | null | undefined, payment: PaymentId): CartTotals {
+/** Tarihin İstanbul saatine göre YYYY-AA-GG hali. */
+export function istanbulDay(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/** Kupon bu tarihte geçerli değilse kullanıcıya gösterilecek nedeni döndürür. */
+export function couponDateError(c: Coupon, now: Date = new Date()): string | null {
+  const day = istanbulDay(now);
+  const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+  if (c.from && day < c.from) return `Bu kampanya ${fmt(c.from)} tarihinde başlıyor.`;
+  if (c.until && day > c.until) return "Bu kampanyanın süresi doldu.";
+  return null;
+}
+
+export function cartTotals(lines: PricedLine[], couponCode: string | null | undefined, payment: PaymentId, now: Date = new Date()): CartTotals {
   const subtotal = round2(lines.reduce((s, l) => s + l.total, 0));
   let coupon = findCoupon(couponCode);
   let couponError: string | null = null;
   if (couponCode && couponCode.trim() && !coupon) couponError = "Kupon kodu geçersiz.";
+  if (coupon) {
+    const dateErr = couponDateError(coupon, now);
+    if (dateErr) { couponError = dateErr; coupon = null; }
+  }
   if (coupon && subtotal < coupon.minSubtotal) {
     couponError = `Bu kupon ${coupon.minSubtotal.toLocaleString("tr-TR")} TL ve üzeri siparişlerde geçerli.`;
     coupon = null;

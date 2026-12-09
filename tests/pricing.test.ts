@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartTotals, findCoupon, normalizeCustomSpec, quoteCustom, sizeTierPrice, SHIPPING, type PricedLine } from "../src/lib/pricing.ts";
+import { COUPONS, cartTotals, couponDateError, findCoupon, normalizeCustomSpec, quoteCustom, sizeTierPrice, SHIPPING, type PricedLine } from "../src/lib/pricing.ts";
 
 const line = (total: number): PricedLine => ({ name: "x", unit: total, qty: 1, fixed: 0, total });
 
@@ -59,4 +59,21 @@ test("kupon alt limiti ve geçersiz kupon", () => {
 
 test("boş sepette kargo yok", () => {
   assert.equal(cartTotals([], "", "kart").total, 0);
+});
+
+test("tarihli kampanya kuponu yalnızca tarih aralığında geçerli (İstanbul saati)", () => {
+  const c = { code: "TEST", label: "t", type: "percent" as const, value: 0.1, minSubtotal: 0, from: "2026-12-20", until: "2026-12-31" };
+  assert.match(couponDateError(c, new Date("2026-12-19T20:59:00Z")) ?? "", /başlıyor/); // İstanbul 23:59, 19 Aralık
+  assert.equal(couponDateError(c, new Date("2026-12-19T21:00:00Z")), null); // İstanbul 00:00, 20 Aralık
+  assert.equal(couponDateError(c, new Date("2026-12-31T20:59:00Z")), null);
+  assert.match(couponDateError(c, new Date("2026-12-31T21:00:00Z")) ?? "", /doldu/);
+  COUPONS.push(c);
+  try {
+    assert.equal(cartTotals([line(500)], "TEST", "kart", new Date("2026-12-25T10:00:00Z")).couponDiscount, 50);
+    const late = cartTotals([line(500)], "TEST", "kart", new Date("2027-01-02T10:00:00Z"));
+    assert.equal(late.couponDiscount, 0);
+    assert.match(late.couponError ?? "", /doldu/);
+  } finally {
+    COUPONS.pop();
+  }
 });
